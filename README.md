@@ -31,3 +31,17 @@ Create real users in `/admin/` and set their **Role** (Admin or Staff). Change t
 * **Attendance pay**: payroll can now be paid as *Attendance*. Daily rate = base salary / `CELO_WORK_DAYS_PER_PERIOD` (13, see settings);
   pay = daily rate x days present in the current 15-day period. A day counts once the employee timed in, even if they forgot to time out
   (those days are flagged). Every payroll record also stores the days and hours worked. Apply with `python manage.py migrate` (finance 0004).
+
+## Deployment Notice
+
+**The system has been successfully deployed to Render.**
+
+The application has also undergone a database migration, transferring the previously used local SQLite database to a **PostgreSQL database hosted on Render**. This allows the deployed application to use a centralized, production-ready database instead of relying on a local database.
+
+### Deployment Updates
+- **Hosting Platform:** Render
+- **Database:** PostgreSQL (Render)
+- **Database Migration:** Local SQLite database migrated to PostgreSQL.
+- **Application Status:** Deployed and accessible online.
+
+**Note:** The system now uses Render's PostgreSQL database for its deployed environment. Local development may still use SQLite, depending on the environment configuration.
