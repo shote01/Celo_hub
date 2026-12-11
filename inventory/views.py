@@ -80,13 +80,25 @@ def product_list(request):
 @admin_required
 def product_edit(request, pk=None):
     product = get_object_or_404(Product, pk=pk) if pk else None
+    create_kind = Product.Kind.INGREDIENT
+    if not product:
+        requested_kind = request.GET.get("kind")
+        if requested_kind in (Product.Kind.MENU, Product.Kind.INGREDIENT):
+            create_kind = requested_kind
+
     form = ProductForm(request.POST or None, instance=product)
+    if not product:
+        form.fields.pop("kind")
     if request.method == "POST" and form.is_valid():
+        if not product:
+            form.instance.kind = create_kind
         obj = form.save()
         AuditLog.record(request.user, "Edited product" if product else "Added product", obj.name)
         return redirect("inventory:products")
     return render(request, "form_card.html", {
-        "title": "Edit product" if product else "Add product", "form": form,
+        "title": "Edit product" if product else (
+            "Add menu item" if create_kind == Product.Kind.MENU else "Add ingredient"
+        ), "form": form,
         "submit": "Save", "cancel_url": "inventory:products",
     })
 

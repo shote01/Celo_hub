@@ -24,7 +24,10 @@
 <div class="space-y-6">
 {% if show_menu %}
 <section class="card">
-  <div class="card-header"><h2 class="card-title">Menu items</h2><p class="card-description">Prepared items ready to sell.</p></div>
+  <div class="card-header flex-row flex-wrap items-start justify-between gap-3">
+    <div><h2 class="card-title">Menu items</h2><p class="card-description">Prepared items ready to sell.</p></div>
+    {% if user.is_celo_admin %}<a class="btn btn-outline btn-sm shrink-0" href="{% url 'inventory:product_new' %}?kind=menu">{% include "partials/icon.html" with name="plus" %}Add menu item</a>{% endif %}
+  </div>
   <div class="card-content px-0 pb-2"><div class="table-wrap"><table>
     <thead><tr><th>Item</th><th>Price</th><th>On hand</th><th>Status</th></tr></thead>
     <tbody>
@@ -45,7 +48,10 @@
 
 {% if show_ingredients %}
 <section class="card">
-  <div class="card-header"><h2 class="card-title">Ingredients</h2><p class="card-description">Raw stock tracked by batch and expiry date.</p></div>
+  <div class="card-header flex-row flex-wrap items-start justify-between gap-3">
+    <div><h2 class="card-title">Ingredients</h2><p class="card-description">Raw stock tracked by batch and expiry date.</p></div>
+    {% if user.is_celo_admin %}<a class="btn btn-outline btn-sm shrink-0" href="{% url 'inventory:product_new' %}?kind=ingredient">{% include "partials/icon.html" with name="plus" %}Add ingredient</a>{% endif %}
+  </div>
   <div class="card-content px-0 pb-2"><div class="table-wrap"><table>
     <thead><tr><th>Item</th><th>Next expiry</th><th>On hand</th><th>Status</th></tr></thead>
     <tbody>

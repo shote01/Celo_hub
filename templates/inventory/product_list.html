@@ -2,7 +2,10 @@
 {% block title %}Products{% endblock %}
 {% block page_title %}Products &amp; menu{% endblock %}
 {% block page_desc %}Add, edit or remove menu items and ingredients.{% endblock %}
-{% block actions %}<a class="btn btn-primary" href="{% url 'inventory:product_new' %}">{% include "partials/icon.html" with name="plus" %}Add product</a>{% endblock %}
+{% block actions %}
+  <a class="btn btn-outline" href="{% url 'inventory:product_new' %}?kind=menu">{% include "partials/icon.html" with name="plus" %}Add menu item</a>
+  <a class="btn btn-primary" href="{% url 'inventory:product_new' %}?kind=ingredient">{% include "partials/icon.html" with name="plus" %}Add ingredient</a>
+{% endblock %}
 {% block content %}
 <section class="card"><div class="table-wrap py-2"><table>
   <thead><tr><th>Name</th><th>Type</th><th class="num">Price</th><th class="num">Unit cost</th><th></th></tr></thead>
