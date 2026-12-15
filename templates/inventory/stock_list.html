@@ -3,9 +3,25 @@
 {% block page_title %}Stock &amp; expiration{% endblock %}
 {% block page_desc %}Real-time FIFO ledger. Oldest or soonest-expiring stock is used first.{% endblock %}
 {% block actions %}
-  {% if user.is_celo_admin %}<a class="btn btn-outline" href="{% url 'inventory:products' %}">{% include "partials/icon.html" with name="utensils" %}Products &amp; menu</a>{% endif %}
+  {% if user.is_celo_admin %}<a class="btn btn-outline" href="{% url 'inventory:products' %}">{% include "partials/icon.html" with name="utensils" %}Products &amp; menu</a>
+  <a class="btn btn-outline" href="{% url 'inventory:categories' %}">{% include "partials/icon.html" with name="tag" %}Categories</a>{% endif %}
   <a class="btn btn-outline" href="{% url 'inventory:waste' %}">{% include "partials/icon.html" with name="trash" %}Waste log</a>
-  <a class="btn btn-primary" href="{% url 'inventory:receive' %}">{% include "partials/icon.html" with name="plus" %}Receive stock</a>
+  {% if user.is_celo_admin %}
+  <details class="relative" id="add-item-menu">
+    <summary class="btn btn-outline cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-haspopup="menu">{% include "partials/icon.html" with name="plus" %}Add item {% include "partials/icon.html" with name="updown" %}</summary>
+    <div role="menu" class="absolute right-0 z-30 mt-2 w-72 rounded-lg border bg-card p-1 text-card-foreground shadow-lg">
+      <a role="menuitem" href="{% url 'inventory:product_new' %}?kind=menu" class="flex items-start gap-3 rounded-md p-3 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-secondary">{% include "partials/icon.html" with name="utensils" %}</span>
+        <span class="text-sm leading-snug"><strong class="block font-medium">Menu item</strong><span class="text-muted-foreground">Sold to customers</span></span>
+      </a>
+      <a role="menuitem" href="{% url 'inventory:product_new' %}?kind=ingredient" class="flex items-start gap-3 rounded-md p-3 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-secondary">{% include "partials/icon.html" with name="package" %}</span>
+        <span class="text-sm leading-snug"><strong class="block font-medium">Ingredient</strong><span class="text-muted-foreground">Raw stock with batches and expiry</span></span>
+      </a>
+    </div>
+  </details>
+  {% endif %}
+  <a class="btn btn-primary" href="{% url 'inventory:receive' %}{% if kind %}?kind={{ kind }}{% endif %}">{% include "partials/icon.html" with name="plus" %}Receive stock</a>
 {% endblock %}
 {% block content %}
 <form method="get" class="mb-5 flex flex-wrap items-center gap-3">
@@ -14,10 +30,10 @@
     <input type="search" name="q" value="{{ q }}" placeholder="Search product or batch" aria-label="Search product or batch" class="input pl-9">
   </div>
   {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
-  <div class="tabs" role="tablist" aria-label="Filter">
-    <a class="tab {% if not kind %}tab-active{% endif %}" href="?{% if q %}q={{ q|urlencode }}{% endif %}">All</a>
-    <a class="tab {% if kind == 'menu' %}tab-active{% endif %}" href="?kind=menu{% if q %}&q={{ q|urlencode }}{% endif %}">Menu</a>
-    <a class="tab {% if kind == 'ingredient' %}tab-active{% endif %}" href="?kind=ingredient{% if q %}&q={{ q|urlencode }}{% endif %}">Ingredients</a>
+  <div class="tabs" role="tablist" aria-label="Show">
+    <a class="tab {% if not kind %}tab-active{% endif %}" href="?{% if q %}q={{ q|urlencode }}{% endif %}">All <span class="ml-1.5 text-xs opacity-70">{{ counts.all }}</span></a>
+    <a class="tab {% if kind == 'menu' %}tab-active{% endif %}" href="?kind=menu{% if q %}&q={{ q|urlencode }}{% endif %}">Menu <span class="ml-1.5 text-xs opacity-70">{{ counts.menu }}</span></a>
+    <a class="tab {% if kind == 'ingredient' %}tab-active{% endif %}" href="?kind=ingredient{% if q %}&q={{ q|urlencode }}{% endif %}">Ingredients <span class="ml-1.5 text-xs opacity-70">{{ counts.ingredient }}</span></a>
   </div>
 </form>
 
@@ -39,7 +55,7 @@
         <td>{% include "partials/status.html" with s=p.status %}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="4" class="py-8 text-center text-muted-foreground">{% if q %}No menu items match "{{ q }}".{% else %}No menu items yet.{% endif %}</td></tr>
+      <tr><td colspan="4" class="py-8 text-center text-muted-foreground">{% if q %}No menu items match "{{ q }}".{% else %}No menu items yet.{% if user.is_celo_admin %} <a class="font-medium text-foreground underline underline-offset-2" href="{% url 'inventory:product_new' %}?kind=menu">Add the first one</a>.{% endif %}{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table></div></div>
@@ -63,11 +79,21 @@
         <td>{% include "partials/status.html" with s=p.status %}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="4" class="py-8 text-center text-muted-foreground">{% if q %}No ingredients match "{{ q }}".{% else %}No ingredients yet.{% endif %}</td></tr>
+      <tr><td colspan="4" class="py-8 text-center text-muted-foreground">{% if q %}No ingredients match "{{ q }}".{% else %}No ingredients yet.{% if user.is_celo_admin %} <a class="font-medium text-foreground underline underline-offset-2" href="{% url 'inventory:product_new' %}?kind=ingredient">Add the first one</a>.{% endif %}{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table></div></div>
 </section>
 {% endif %}
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  const d = document.getElementById('add-item-menu');
+  if (!d) return;
+  document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) d.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
+})();
+</script>
 {% endblock %}

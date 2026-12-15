@@ -43,6 +43,11 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.category:  # keep the managed category list in step with what products use
+            Category.objects.get_or_create(kind=self.kind, name=self.category)
+
     # ---- stock helpers ---------
     def batches_in_stock(self):
         """Batches with stock left, in FIFO order: soonest expiry, then oldest received."""
@@ -70,6 +75,24 @@ class Product(models.Model):
         if self.reorder_level and self.on_hand <= self.reorder_level:
             return "Low"
         return "Fresh"
+
+
+class Category(models.Model):
+    """A group for menu items or ingredients (e.g. Drinks, Dairy). Products store the name."""
+
+    name = models.CharField(max_length=60)
+    kind = models.CharField(max_length=12, choices=Product.Kind.choices)
+
+    class Meta:
+        ordering = ["kind", "name"]
+        verbose_name_plural = "categories"
+        constraints = [models.UniqueConstraint(fields=["kind", "name"], name="unique_category_per_kind")]
+
+    def __str__(self):
+        return self.name
+
+    def products(self):
+        return Product.objects.filter(kind=self.kind, category=self.name)
 
 
 class StockBatch(models.Model):

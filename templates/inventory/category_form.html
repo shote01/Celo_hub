@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Rename category{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="mx-auto w-full max-w-md">
+  <form method="post" class="card">{% csrf_token %}
+    <div class="card-header">
+      <a href="{% url 'inventory:categories' %}" class="mb-1 text-sm text-muted-foreground hover:text-foreground">&larr; Categories</a>
+      <h1 class="card-title text-xl">Rename "{{ category.name }}"</h1>
+      <p class="card-description">
+        <span class="badge {% if category.kind == 'menu' %}badge-cyan{% else %}badge-muted{% endif %}">{{ category.get_kind_display }}</span>
+        <span class="ml-1">{% if count %}{{ count }} item{{ count|pluralize }} will move to the new name.{% else %}No items use it yet.{% endif %}</span>
+      </p>
+    </div>
+    <div class="card-content">
+      {% if form.non_field_errors %}<div class="alert alert-error mb-4">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="field">
+        <label for="{{ form.name.id_for_label }}">Name</label>
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+      <div class="hidden">{{ form.kind }}</div>
+    </div>
+    <div class="card-footer pt-4">
+      <a class="btn btn-outline" href="{% url 'inventory:categories' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save name</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

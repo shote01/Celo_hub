@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Receive stock{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="mx-auto w-full max-w-lg">
+  <form method="post" class="card" id="receive-form" data-kind="{{ kind }}" novalidate>{% csrf_token %}
+    <div class="card-header">
+      <a href="{% url 'inventory:stock' %}" class="mb-1 text-sm text-muted-foreground hover:text-foreground">&larr; Stock &amp; expiration</a>
+      <h1 class="card-title text-xl">Receive stock</h1>
+      <p class="card-description">Record a delivery or a freshly prepared batch. It joins the FIFO queue by expiry date.</p>
+    </div>
+    <div class="card-content">
+      {% if form.non_field_errors %}<div class="alert alert-error mb-4">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+      <div class="field">
+        <span class="text-sm font-medium leading-none" id="kind-label">What did you receive?</span>
+        <div class="tabs w-full" role="group" aria-labelledby="kind-label">
+          <button type="button" class="tab flex-1" data-kind-btn="menu" aria-pressed="false">Menu items</button>
+          <button type="button" class="tab flex-1" data-kind-btn="ingredient" aria-pressed="false">Ingredients</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="{{ form.product.id_for_label }}">{{ form.product.label }}</label>
+        {{ form.product }}
+        <span class="help" id="product-empty" hidden>Nothing of this type yet. Add it under Products &amp; menu.</span>
+        {{ form.product.errors }}
+      </div>
+
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <div>
+          <div class="field">
+            <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+            <div class="relative">
+              {{ form.amount }}
+              <span id="amount-unit" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"></span>
+            </div>
+            {{ form.amount.errors }}
+          </div>
+        </div>
+        <div>
+          <div class="field">
+            <label for="{{ form.expiry_date.id_for_label }}">{{ form.expiry_date.label }} <span class="font-normal text-muted-foreground">(optional)</span></label>
+            {{ form.expiry_date }}
+            <span class="help">Leave blank if it doesn't expire.</span>
+            {{ form.expiry_date.errors }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer pt-4">
+      <a class="btn btn-outline" href="{% url 'inventory:stock' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save record</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const form = document.getElementById('receive-form');
+  if (!form) return;
+  const select = form.querySelector('select[name=product]');
+  const unitEl = document.getElementById('amount-unit'), empty = document.getElementById('product-empty');
+  const buttons = form.querySelectorAll('[data-kind-btn]');
+  const all = Array.from(select.options).filter(o => o.value);
+  const blank = select.options[0] && !select.options[0].value ? select.options[0] : null;
+  const chosen = select.value;
+  let kind = form.dataset.kind || 'ingredient';
+  const current = all.find(o => o.value === chosen);
+  if (current) kind = current.dataset.kind;
+
+  function showUnit() {
+    const o = select.options[select.selectedIndex];
+    unitEl.textContent = o && o.dataset.unit ? o.dataset.unit : '';
+    form.querySelector('[name=amount]').style.paddingRight = unitEl.textContent ? '3.25rem' : '';
+  }
+  function render(keep) {
+    buttons.forEach(b => {
+      const on = b.dataset.kindBtn === kind;
+      b.classList.toggle('tab-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    select.innerHTML = '';
+    if (blank) select.appendChild(blank);
+    const matching = all.filter(o => o.dataset.kind === kind);
+    matching.forEach(o => select.appendChild(o));
+    select.value = keep && matching.some(o => o.value === keep) ? keep : '';
+    empty.hidden = matching.length > 0;
+    showUnit();
+  }
+  buttons.forEach(b => b.addEventListener('click', () => { kind = b.dataset.kindBtn; render(null); select.focus(); }));
+  select.addEventListener('change', showUnit);
+  render(chosen);
+})();
+</script>
+{% endblock %}

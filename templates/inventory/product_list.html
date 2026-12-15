@@ -3,10 +3,16 @@
 {% block page_title %}Products &amp; menu{% endblock %}
 {% block page_desc %}Add, edit or remove menu items and ingredients.{% endblock %}
 {% block actions %}
+  <a class="btn btn-outline" href="{% url 'inventory:categories' %}">{% include "partials/icon.html" with name="tag" %}Categories</a>
   <a class="btn btn-outline" href="{% url 'inventory:product_new' %}?kind=menu">{% include "partials/icon.html" with name="plus" %}Add menu item</a>
   <a class="btn btn-primary" href="{% url 'inventory:product_new' %}?kind=ingredient">{% include "partials/icon.html" with name="plus" %}Add ingredient</a>
 {% endblock %}
 {% block content %}
+<div class="mb-5 tabs" role="tablist" aria-label="Show">
+  <a class="tab {% if not kind %}tab-active{% endif %}" href="?">All <span class="ml-1.5 text-xs opacity-70">{{ counts.all }}</span></a>
+  <a class="tab {% if kind == 'menu' %}tab-active{% endif %}" href="?kind=menu">Menu items <span class="ml-1.5 text-xs opacity-70">{{ counts.menu }}</span></a>
+  <a class="tab {% if kind == 'ingredient' %}tab-active{% endif %}" href="?kind=ingredient">Ingredients <span class="ml-1.5 text-xs opacity-70">{{ counts.ingredient }}</span></a>
+</div>
 <section class="card"><div class="table-wrap py-2"><table>
   <thead><tr><th>Name</th><th>Type</th><th class="num">Price</th><th class="num">Unit cost</th><th></th></tr></thead>
   <tbody>
@@ -21,7 +27,7 @@
         <a class="btn btn-ghost btn-sm text-destructive hover:text-destructive" href="{% url 'inventory:product_delete' p.pk %}">Delete</a>
       </td>
     </tr>
-  {% empty %}<tr><td colspan="5" class="py-10 text-center text-muted-foreground">No products yet.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="5" class="py-10 text-center text-muted-foreground">{% if kind == 'menu' %}No menu items yet.{% elif kind == 'ingredient' %}No ingredients yet.{% else %}Nothing here yet.{% endif %}</td></tr>{% endfor %}
   </tbody>
 </table></div></section>
 {% endblock %}

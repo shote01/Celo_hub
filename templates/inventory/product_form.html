@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}{% if product %}Edit {{ product.name }}{% elif kind == 'menu' %}Add menu item{% else %}Add ingredient{% endif %}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="mx-auto w-full max-w-2xl">
+  <form method="post" class="card" id="product-form" data-kind="{{ kind }}" novalidate>{% csrf_token %}
+
+    <div class="card-header">
+      <a href="{% url 'inventory:products' %}" class="mb-1 text-sm text-muted-foreground hover:text-foreground">&larr; Products &amp; menu</a>
+      <h1 class="card-title text-xl">
+        {% if product %}Edit {{ product.name }}
+        {% else %}<span data-menu="Add menu item" data-ingredient="Add ingredient">{% if kind == 'menu' %}Add menu item{% else %}Add ingredient{% endif %}</span>{% endif %}
+      </h1>
+      <p class="card-description">
+        {% if product %}
+          <span class="badge {% if kind == 'menu' %}badge-cyan{% else %}badge-muted{% endif %}">{{ product.get_kind_display }}</span>
+          <span class="ml-1">The type can't be changed once an item exists.</span>
+        {% else %}
+          <span data-menu="Something you sell to customers, like a drink or a burger."
+                data-ingredient="Raw stock you buy and use up, like milk or beef patties.">{% if kind == 'menu' %}Something you sell to customers, like a drink or a burger.{% else %}Raw stock you buy and use up, like milk or beef patties.{% endif %}</span>
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="card-content">
+      {% if form.non_field_errors %}<div class="alert alert-error mb-4">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+      {% if not product %}
+      <fieldset class="mb-6">
+        <legend class="mb-2 text-sm font-medium">What are you adding?</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {% for radio in form.kind %}
+          <label for="{{ radio.id_for_label }}"
+                 class="flex cursor-pointer items-start gap-3 rounded-lg border-2 bg-card p-3 transition-colors hover:bg-muted/50 has-[:checked]:border-brand has-[:checked]:bg-accent/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+            <span class="sr-only">{{ radio.tag }}</span>
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-secondary text-secondary-foreground">
+              {% if radio.data.value == 'menu' %}{% include "partials/icon.html" with name="utensils" class="h-5 w-5" %}{% else %}{% include "partials/icon.html" with name="package" class="h-5 w-5" %}{% endif %}
+            </span>
+            <span class="text-sm leading-snug">
+              {% if radio.data.value == 'menu' %}
+                <strong class="block font-semibold">Menu item</strong><span class="text-muted-foreground">Sold to customers. Has a selling price.</span>
+              {% else %}
+                <strong class="block font-semibold">Ingredient</strong><span class="text-muted-foreground">Raw stock. Tracked by batch and expiry.</span>
+              {% endif %}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+        {{ form.kind.errors }}
+      </fieldset>
+      {% else %}<div class="hidden">{{ form.kind }}</div>{% endif %}
+
+      {# ---- Details ---- #}
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <div class="field">
+            <label for="{{ form.name.id_for_label }}">Name</label>
+            {{ form.name }}
+            {{ form.name.errors }}
+          </div>
+        </div>
+        <div>
+          <div class="field">
+            <label for="{{ form.category.id_for_label }}">Category <span class="font-normal text-muted-foreground">(optional)</span></label>
+            {% with chosen=form.category.value|default_if_none:"" %}
+            <select name="category" id="{{ form.category.id_for_label }}" class="input">
+              <option value="">No category</option>
+              {% for c in categories %}<option value="{{ c.name }}" data-kind="{{ c.kind }}" {% if c.name == chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+              <option value="__new__" {% if chosen == "__new__" %}selected{% endif %}>+ New category…</option>
+            </select>
+            <input type="text" name="new_category" id="new-category" class="input mt-1.5" maxlength="60" autocomplete="off" aria-label="New category name"
+                   placeholder="Name the new category" value="{{ form.new_category.value|default_if_none:'' }}" {% if chosen != "__new__" %}hidden{% endif %}>
+            {% endwith %}
+            {{ form.new_category.errors }}
+            {{ form.category.errors }}
+            <span class="help"><a class="underline underline-offset-2 hover:text-foreground" href="{% url 'inventory:categories' %}">Manage categories</a></span>
+          </div>
+        </div>
+        <div>
+          <div class="field">
+            <label for="{{ form.unit.id_for_label }}"><span data-menu="Sold per" data-ingredient="Measured in">{% if kind == 'menu' %}Sold per{% else %}Measured in{% endif %}</span></label>
+            {{ form.unit }}
+            {{ form.unit.errors }}
+          </div>
+        </div>
+      </div>
+
+      {# ---- Pricing & stock ---- #}
+      <div class="mt-2 border-t pt-5">
+        <h2 class="mb-3 text-sm font-semibold">Pricing &amp; stock</h2>
+        <div class="grid gap-x-4 sm:grid-cols-2">
+
+          <div data-only="menu" {% if kind != 'menu' %}hidden{% endif %}>
+            <div class="field">
+              <label for="{{ form.price.id_for_label }}">Selling price</label>
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">₱</span>
+                {{ form.price }}
+              </div>
+              <span class="help">What a customer pays for one.</span>
+              {{ form.price.errors }}
+            </div>
+          </div>
+
+          <div>
+            <div class="field">
+              <label for="{{ form.unit_cost.id_for_label }}"><span data-menu="Cost to make" data-ingredient="Cost per unit">{% if kind == 'menu' %}Cost to make{% else %}Cost per unit{% endif %}</span> <span class="font-normal text-muted-foreground">(optional)</span></label>
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">₱</span>
+                {{ form.unit_cost }}
+              </div>
+              <span class="help" data-menu="What one costs Celo to make. Used for margin and waste value." data-ingredient="What Celo pays for one unit. Used to value waste.">{% if kind == 'menu' %}What one costs Celo to make. Used for margin and waste value.{% else %}What Celo pays for one unit. Used to value waste.{% endif %}</span>
+              {{ form.unit_cost.errors }}
+            </div>
+          </div>
+
+          <div class="sm:col-span-2" data-only="menu" {% if kind != 'menu' %}hidden{% endif %}>
+            <p id="margin" class="mb-4 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" aria-live="polite"></p>
+          </div>
+
+          <div>
+            <div class="field">
+              <label for="{{ form.reorder_level.id_for_label }}">Reorder level <span class="font-normal text-muted-foreground">(optional)</span></label>
+              <div class="relative">
+                {{ form.reorder_level }}
+                <span id="reorder-unit" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"></span>
+              </div>
+              <span class="help">Stock shows a Low badge at or below this amount.</span>
+              {{ form.reorder_level.errors }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# ---- Active ---- #}
+      <label for="{{ form.is_active.id_for_label }}" class="mt-1 flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/40 p-3">
+        <span class="field mb-0 mt-0.5">{{ form.is_active }}</span>
+        <span class="text-sm leading-snug"><strong class="block font-medium">Active</strong>
+          <span class="text-muted-foreground">Active items appear in stock{% if kind == 'menu' %} and on the sales screen{% endif %}. Untick to archive without deleting history.</span></span>
+      </label>
+      {{ form.is_active.errors }}
+    </div>
+
+    <div class="card-footer pt-4">
+      <a class="btn btn-outline" href="{% url 'inventory:products' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">
+        {% if product %}Save changes{% else %}<span data-menu="Add menu item" data-ingredient="Add ingredient">{% if kind == 'menu' %}Add menu item{% else %}Add ingredient{% endif %}</span>{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const form = document.getElementById('product-form');
+  if (!form) return;
+  let kind = form.dataset.kind;
+  const creating = !!form.querySelector('[name=kind]:not([disabled])');
+  const $ = s => form.querySelector(s);
+  const price = $('[name=price]'), cost = $('[name=unit_cost]'), unit = $('[name=unit]');
+  const margin = document.getElementById('margin'), reorderUnit = document.getElementById('reorder-unit');
+  const catSelect = $('[name=category]'), newCat = document.getElementById('new-category');
+  const catAll = Array.from(catSelect.options).filter(o => o.dataset.kind);
+  const catFixed = Array.from(catSelect.options).filter(o => !o.dataset.kind);  // "No category" and "+ New"
+  const chooseCat = () => { newCat.hidden = catSelect.value !== '__new__'; };
+  const peso = n => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const placeholders = {
+    menu: { name: 'e.g. Iced caramel latte', category: 'e.g. Pastries' },
+    ingredient: { name: 'e.g. Fresh milk', category: 'e.g. Produce' },
+  };
+
+  function updateMargin() {
+    if (!margin) return;
+    const p = parseFloat(price.value), c = parseFloat(cost.value);
+    if (!(p > 0)) { margin.textContent = 'Enter a selling price to see your margin.'; return; }
+    if (!(c > 0)) { margin.textContent = 'Add a cost to see your margin.'; return; }
+    const m = p - c;
+    margin.textContent = 'Margin ' + peso(m) + ' per ' + unit.value + ' (' + Math.round(m / p * 100) + '% of the price)';
+  }
+
+  function apply() {
+    form.dataset.kind = kind;
+    form.querySelectorAll('[data-menu]').forEach(el => { el.textContent = el.dataset[kind]; });
+    form.querySelectorAll('[data-only]').forEach(el => { el.hidden = el.dataset.only !== kind; });
+    $('[name=name]').placeholder = placeholders[kind].name;
+    newCat.placeholder = placeholders[kind].category;
+    const keep = catSelect.value;
+    catSelect.innerHTML = '';
+    catSelect.appendChild(catFixed[0]);
+    const mine = catAll.filter(o => o.dataset.kind === kind);
+    mine.forEach(o => catSelect.appendChild(o));
+    catSelect.appendChild(catFixed[1]);
+    catSelect.value = keep === '__new__' || mine.some(o => o.value === keep) ? keep : '';
+    chooseCat();
+    if (creating) {
+      const title = kind === 'menu' ? 'Add menu item' : 'Add ingredient';
+      document.title = title + document.title.slice(document.title.indexOf(' · '));
+    }
+    reorderUnit.textContent = unit.value;
+    updateMargin();
+  }
+
+  form.querySelectorAll('[name=kind]').forEach(r => {
+    if (r.checked) kind = r.value;
+    r.addEventListener('change', () => { if (r.checked) { kind = r.value; apply(); } });
+  });
+  catSelect.addEventListener('change', () => { chooseCat(); if (!newCat.hidden) newCat.focus(); });
+  [price, cost].forEach(i => i.addEventListener('input', updateMargin));
+  unit.addEventListener('change', () => { reorderUnit.textContent = unit.value; updateMargin(); });
+  apply();
+})();
+</script>
+{% endblock %}

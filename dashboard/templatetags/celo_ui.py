@@ -45,9 +45,10 @@ def nav_items(context):
     ]
 
     if is_admin:
-        groups[1]["items"].append(
-            item("Customers", "users", "sales:customers", "/sales/customers/")
-        )
+        groups[1]["items"].extend([
+            item("Categories", "tag", "inventory:categories", "/inventory/categories/"),
+            item("Customers", "users", "sales:customers", "/sales/customers/"),
+        ])
         groups[2]["items"].extend([
             item("Employees", "briefcase", "finance:employees", "/finance/employees/"),
             item("Expenses", "receipt", "finance:expenses", "/finance/expenses/"),
